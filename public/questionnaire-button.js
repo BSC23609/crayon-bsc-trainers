@@ -1,4 +1,4 @@
-/* Adds a "Call Questionnaire" button above "Ask Insights" on the Customer Insights page (BSC view only). */
+/* Adds a "Call Questionnaire" button above "Ask Insights" on the Customer Insights page (BSC and Crayon views). */
 (function () {
   var b = document.createElement("a");
   b.href = "questionnaire.html";
@@ -11,9 +11,10 @@
   function sync() {
     var ask = document.getElementById("askbtn");
     var on = document.querySelector(".seg button.on");
-    var bsc = !on || /bsc/i.test(on.textContent);
+    var co = on && /crayon/i.test(on.textContent) ? "crayon" : "bsc";
+    b.href = "questionnaire.html?c=" + co;
     var chatOpen = ask && ask.style.display === "none";
-    b.style.display = bsc && !chatOpen ? "inline-block" : "none";
+    b.style.display = !chatOpen ? "inline-block" : "none";
   }
   sync();
   setInterval(sync, 400);
