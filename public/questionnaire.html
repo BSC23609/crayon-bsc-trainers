@@ -44,6 +44,7 @@ h2{margin:0;font-size:16px;color:var(--brand)}
 .ta{font-size:14.5px;color:#1c2b45}
 .why{grid-column:2;font-size:12.5px;color:var(--muted)}
 .why b{color:var(--ink-2);font-weight:600}
+.why .ex{margin:4px 0;padding:4px 8px;background:#eef6ee;border-left:3px solid #2e7d32;border-radius:4px;color:var(--ink-2)}
 .tip{background:#eef4fd;border-left:3px solid var(--s1);border-radius:6px;padding:8px 12px;margin-top:10px;font-size:13px;color:#1c2b45}
 body.only-en .ta, body.only-ta .en{display:none}
 .check{list-style:none;padding:0;margin:8px 0 0}
@@ -117,51 +118,51 @@ var STAGES = [
  { t:"Customer profile", sub:"start of every call",
    intro:"Ask these at the start of every call with a new customer, and confirm them with a repeat customer. They decide how every other answer is grouped in the insights.",
    q:[
-    ["May I know your name and company name?","உங்க பெயர், கம்பெனி பெயர் சொல்லுங்க சார்?","Name + company","Customer record, repeat-buyer tracking"],
-    ["Are you a dealer, fabricator, contractor, builder, or using it in your own factory?","நீங்க டீலரா, ஃபேப்ரிகேட்டரா, காண்ட்ராக்டரா, பில்டரா, இல்ல உங்க ஃபேக்டரிக்கு யூஸ் பண்றீங்களா?","Dealer / Fabricator / Contractor / Builder / Industrial buyer / End user","Conversion by customer type (cuts the 25% \"not clear\")"],
-    ["Which town and district is your business in, and where is this material going?","உங்க வியாபாரம் எந்த ஊர், எந்த மாவட்டம்? மெட்டீரியல் எந்த ஊருக்கு போகணும்?","Town + district (office) and town (delivery)","Where customers are; freight planning"],
-    ["Have you bought from Bharat Steel before?","இதுக்கு முன்னாடி Bharat Steel-ல வாங்கியிருக்கீங்களா?","New / Repeat","Repeat buyer share"],
-    ["How did you hear about us?","எங்களப் பத்தி எப்படி தெரிஞ்சுக்கிட்டீங்க?","Referral / Google / IndiaMART / WhatsApp / Existing customer / Visit / Other","New: which channels bring buyers"]
+    ["May I know your name and company name?","உங்க பெயர், கம்பெனி பெயர் சொல்லுங்க சார்?","Name + company","Customer record, repeat-buyer tracking","Ravi Kumar, Sri Murugan Engineering Works"],
+    ["Are you a dealer, fabricator, contractor, builder, or using it in your own factory?","நீங்க டீலரா, ஃபேப்ரிகேட்டரா, காண்ட்ராக்டரா, பில்டரா, இல்ல உங்க ஃபேக்டரிக்கு யூஸ் பண்றீங்களா?","Dealer / Fabricator / Contractor / Builder / Industrial buyer / End user","Conversion by customer type (cuts the 25% \"not clear\")","Fabricator"],
+    ["Which town and district is your business in, and where is this material going?","உங்க வியாபாரம் எந்த ஊர், எந்த மாவட்டம்? மெட்டீரியல் எந்த ஊருக்கு போகணும்?","Town + district (office) and town (delivery)","Where customers are; freight planning","Office: Ambattur, Chennai · Delivery: Sriperumbudur site"],
+    ["Have you bought from Bharat Steel before?","இதுக்கு முன்னாடி Bharat Steel-ல வாங்கியிருக்கீங்களா?","New / Repeat","Repeat buyer share","Repeat (last bought in October)"],
+    ["How did you hear about us?","எங்களப் பத்தி எப்படி தெரிஞ்சுக்கிட்டீங்க?","Referral / Google / IndiaMART / WhatsApp / Existing customer / Visit / Other","New: which channels bring buyers","Referral from Lakshmi Steels"]
    ]},
  { t:"Requirement",
    intro:"Get every item in exact terms. One complete line per item (product, size, grade, quantity, use, date) is what makes the product and demand insights reliable.",
    q:[
-    ["Which products do you need: TMT, plate, channel, angle, beam, HR coil, sheet or pipe?","என்ன மெட்டீரியல் வேணும்: TMT, ப்ளேட், சானல், ஆங்கிள், பீம், HR காயில், ஷீட், பைப்?","Product name, never just \"steel\"","Products asked about"],
-    ["What size, thickness and length for each?","ஒவ்வொண்ணுக்கும் சைஸ், திக்னஸ், நீளம் என்ன?","e.g. 12 mm TMT; 10 mm plate 2500 x 6300; ISMC 100","Size-level demand, stock planning"],
-    ["Which grade: E250, E350, Fe500, Fe500D?","எந்த கிரேடு: E250, E350, Fe500, Fe500D?","Grade","Grade mix"],
-    ["How many tonnes in total, and how many for each item?","மொத்தம் எத்தனை டன்? ஒவ்வொண்ணும் எத்தனை டன்?","Tonnes per item","New: enquiry volume in tonnes, order size"],
-    ["What is it for: building, factory shed, fabrication job, resale, or your own production?","இது எதுக்கு: பில்டிங், ஃபேக்டரி ஷெட், ஃபேப்ரிகேஷன் வேலை, ரீசேல், இல்ல உங்க பொருள் தயாரிப்புக்கா?","Building / Shed / Fabrication / Resale / Own production","New: end use by product"],
-    ["Do you need cutting or processing?","கட்டிங் / ப்ராஸஸிங் வேணுமா?","Yes (type) / No","What they value: cutting"],
-    ["By which date must it reach you?","எந்த தேதிக்குள்ள மெட்டீரியல் வரணும்?","A date (not \"soon\")","Urgent buyers, delivery expectations"]
+    ["Which products do you need: TMT, plate, channel, angle, beam, HR coil, sheet or pipe?","என்ன மெட்டீரியல் வேணும்: TMT, ப்ளேட், சானல், ஆங்கிள், பீம், HR காயில், ஷீட், பைப்?","Product name, never just \"steel\"","Products asked about","HR plate and ISMC channel"],
+    ["What size, thickness and length for each?","ஒவ்வொண்ணுக்கும் சைஸ், திக்னஸ், நீளம் என்ன?","e.g. 12 mm TMT; 10 mm plate 2500 x 6300; ISMC 100","Size-level demand, stock planning","Plate 10 mm × 2500 × 6300; ISMC 100 × 6 m"],
+    ["Which grade: E250, E350, Fe500, Fe500D?","எந்த கிரேடு: E250, E350, Fe500, Fe500D?","Grade","Grade mix","Plate E250 BR; channel E250"],
+    ["How many tonnes in total, and how many for each item?","மொத்தம் எத்தனை டன்? ஒவ்வொண்ணும் எத்தனை டன்?","Tonnes per item","New: enquiry volume in tonnes, order size","Total 15 MT: plate 10 MT, channel 5 MT"],
+    ["What is it for: building, factory shed, fabrication job, resale, or your own production?","இது எதுக்கு: பில்டிங், ஃபேக்டரி ஷெட், ஃபேப்ரிகேஷன் வேலை, ரீசேல், இல்ல உங்க பொருள் தயாரிப்புக்கா?","Building / Shed / Fabrication / Resale / Own production","New: end use by product","Factory shed (PEB job for a client)"],
+    ["Do you need cutting or processing?","கட்டிங் / ப்ராஸஸிங் வேணுமா?","Yes (type) / No","What they value: cutting","Yes: plate cut to 1250 × 6300, 8 pieces"],
+    ["By which date must it reach you?","எந்த தேதிக்குள்ள மெட்டீரியல் வரணும்?","A date (not \"soon\")","Urgent buyers, delivery expectations","Monday, 8 December"]
    ]},
  { t:"Buying pattern and competition", sub:"once per customer",
    intro:"Ask these once per customer (and again every few months). They turn a single enquiry into a customer profile: how much they buy, how often, from whom, and who decides.",
    q:[
-    ["Roughly how many tonnes of steel do you use in a month?","மாதம் சுமார் எத்தனை டன் ஸ்டீல் யூஸ் பண்றீங்க?","Tonnes per month (a number or range)","New: customer size, bulk vs small buyer"],
-    ["How often do you buy: every week, every month, or only per project?","எவ்வளவு தடவை வாங்குவீங்க: வாராவாரம், மாதாமாதம், இல்ல ப்ராஜெக்ட் வரும்போது மட்டும்?","Weekly / Monthly / Per project","New: buying frequency, repeat potential"],
-    ["Who do you buy from now, and which brand?","இப்போ யார்கிட்ட வாங்குறீங்க, எந்த பிராண்டு?","Supplier name + brand","Competitors mentioned (named in very few calls today)"],
-    ["What rate did they quote, and does it include cutting, loading and freight?","அவங்க என்ன ரேட் சொன்னாங்க? கட்டிங், லோடிங், ஃப்ரெயிட் சேர்த்தா?","Rate per tonne + what is included","New: competitor price gap by product"],
-    ["Who decides on the purchase: you, a partner, or a purchase team?","வாங்குறது யார் முடிவு பண்ணுவாங்க: நீங்களா, பார்ட்னரா, வாங்கும் டீமா?","Self / Partner / Purchase team / Owner","New: explains \"undecided\" calls"],
-    ["Apart from price, what matters most: stock, fast delivery, cutting, quality certificate or credit?","விலைய தவிர முக்கியம் என்ன: ஸ்டாக், வேகமான டெலிவரி, கட்டிங், சர்ட்டிஃபிகேட், கிரெடிட்?","Top 1 or 2 from the list","What they value besides price"]
+    ["Roughly how many tonnes of steel do you use in a month?","மாதம் சுமார் எத்தனை டன் ஸ்டீல் யூஸ் பண்றீங்க?","Tonnes per month (a number or range)","New: customer size, bulk vs small buyer","About 40–50 MT a month"],
+    ["How often do you buy: every week, every month, or only per project?","எவ்வளவு தடவை வாங்குவீங்க: வாராவாரம், மாதாமாதம், இல்ல ப்ராஜெக்ட் வரும்போது மட்டும்?","Weekly / Monthly / Per project","New: buying frequency, repeat potential","Every month"],
+    ["Who do you buy from now, and which brand?","இப்போ யார்கிட்ட வாங்குறீங்க, எந்த பிராண்டு?","Supplier name + brand","Competitors mentioned (named in very few calls today)","ABC Traders, Red Hills · JSW"],
+    ["What rate did they quote, and does it include cutting, loading and freight?","அவங்க என்ன ரேட் சொன்னாங்க? கட்டிங், லோடிங், ஃப்ரெயிட் சேர்த்தா?","Rate per tonne + what is included","New: competitor price gap by product","Rs 58,500 per MT, loading included, freight and cutting extra"],
+    ["Who decides on the purchase: you, a partner, or a purchase team?","வாங்குறது யார் முடிவு பண்ணுவாங்க: நீங்களா, பார்ட்னரா, வாங்கும் டீமா?","Self / Partner / Purchase team / Owner","New: explains \"undecided\" calls","Partner (Mr. Senthil) gives final approval"],
+    ["Apart from price, what matters most: stock, fast delivery, cutting, quality certificate or credit?","விலைய தவிர முக்கியம் என்ன: ஸ்டாக், வேகமான டெலிவரி, கட்டிங், சர்ட்டிஃபிகேட், கிரெடிட்?","Top 1 or 2 from the list","What they value besides price","Fast delivery and test certificate"]
    ]},
  { t:"Stock, price and terms",
    intro:"State our side in exact figures and get a clear yes or no on each term. Vague answers here (\"rate is ok\", \"will see\") are why most price and terms data is unusable today.",
    q:[
-    ["This size is in stock / short. If short: can I offer the nearest size, a cut piece, or part now and the balance later?","இந்த சைஸ் ஸ்டாக்கில இருக்கு / குறைவா இருக்கு. பக்கத்து சைஸ், கட் பீஸ், இல்ல இப்போ கொஞ்சம் மீதி அப்புறம், சரியாகுமா?","In stock / Short: alternative accepted / refused","Stock objection, alternative offered"],
-    ["Our rate is Rs ___ per tonne for ___, ex-yard / delivered. Shall I send it on WhatsApp now?","எங்க ரேட் ___-க்கு டன்னுக்கு Rs ___. WhatsApp-ல இப்பவே அனுப்பவா?","Rate said aloud + quote sent yes/no","Price reaction, quote sent"],
-    ["Is this rate acceptable, high, or do you need it to match another offer?","இந்த ரேட் ஓகேவா, அதிகமா, இல்ல வேற ரேட்டுக்கு மேட்ச் பண்ணணுமா?","Accepted / Too high / Must match (by how much)","Accepted our price, price as main blocker"],
-    ["Payment: advance, on delivery, or credit? If credit, how many days?","பேமெண்ட்: அட்வான்ஸ், டெலிவரியில, இல்ல கிரெடிட்? கிரெடிட்னா எத்தனை நாள்?","Advance / On delivery / Credit + days","Credit terms objection, needs credit"],
-    ["Will you send your vehicle, or should we deliver?","வண்டி நீங்க அனுப்புவீங்களா, நாங்க டெலிவரி பண்ணணுமா?","Own vehicle / Our delivery (FOR)","Transport cost objection"],
-    ["Do you need a Material Test Certificate?","Material Test Certificate வேணுமா?","Yes / No","Quality assurance, test certificate"]
+    ["This size is in stock / short. If short: can I offer the nearest size, a cut piece, or part now and the balance later?","இந்த சைஸ் ஸ்டாக்கில இருக்கு / குறைவா இருக்கு. பக்கத்து சைஸ், கட் பீஸ், இல்ல இப்போ கொஞ்சம் மீதி அப்புறம், சரியாகுமா?","In stock / Short: alternative accepted / refused","Stock objection, alternative offered","Short on 10 mm: accepted 6 MT now, 4 MT on Thursday"],
+    ["Our rate is Rs ___ per tonne for ___, ex-yard / delivered. Shall I send it on WhatsApp now?","எங்க ரேட் ___-க்கு டன்னுக்கு Rs ___. WhatsApp-ல இப்பவே அனுப்பவா?","Rate said aloud + quote sent yes/no","Price reaction, quote sent","Rs 59,200 per MT for 10 mm plate, delivered Sriperumbudur · Quote sent on WhatsApp: yes"],
+    ["Is this rate acceptable, high, or do you need it to match another offer?","இந்த ரேட் ஓகேவா, அதிகமா, இல்ல வேற ரேட்டுக்கு மேட்ச் பண்ணணுமா?","Accepted / Too high / Must match (by how much)","Accepted our price, price as main blocker","Must match: Rs 700 per MT higher than ABC Traders"],
+    ["Payment: advance, on delivery, or credit? If credit, how many days?","பேமெண்ட்: அட்வான்ஸ், டெலிவரியில, இல்ல கிரெடிட்? கிரெடிட்னா எத்தனை நாள்?","Advance / On delivery / Credit + days","Credit terms objection, needs credit","Credit, 30 days"],
+    ["Will you send your vehicle, or should we deliver?","வண்டி நீங்க அனுப்புவீங்களா, நாங்க டெலிவரி பண்ணணுமா?","Own vehicle / Our delivery (FOR)","Transport cost objection","Our delivery (FOR site)"],
+    ["Do you need a Material Test Certificate?","Material Test Certificate வேணுமா?","Yes / No","Quality assurance, test certificate","Yes"]
    ]},
  { t:"Confirm and record the outcome", sub:"end of every call",
    intro:"End every call by reading the facts back and stating one clear outcome. This is the single most useful minute for data quality: the recording then holds the confirmed answers in one place, and the outcome (order, quote, follow-up or lost) stops being guessed.",
    q:[
-    ["Let me confirm: [company], [town], [product, size, grade], [tonnes], by [date], at Rs ___ per tonne, [payment terms]. Is that correct?","கன்ஃபர்ம் பண்ணிக்கறேன்: [கம்பெனி], [ஊர்], [மெட்டீரியல், சைஸ், கிரேடு], [டன்], [தேதி]க்குள்ள, டன்னுக்கு Rs ___, [பேமெண்ட்]. சரிதானே?","Confirmed summary","Makes every field above accurate"],
-    ["Shall I book the order now?","ஆர்டரை இப்பவே புக் பண்ணலாமா?","Ordered / Not yet","Ordered on the call"],
-    ["If not today, what is stopping you?","இன்னைக்கு இல்லனா, என்ன தடை?","Price / Stock / Delivery / Quality / Credit / Approval / Comparing quotes","Objections customers raise (the real reason, not a guess)"],
-    ["What day and time shall I call you back?","எந்த நாள், எத்தனை மணிக்கு திரும்ப கால் பண்ணட்டும்?","Day + time","Follow-up fixed (top miss today: 670 calls)"],
-    ["If you are going with another supplier, may I know why?","வேற சப்ளையர்கிட்ட வாங்குறீங்கனா, என்ன காரணம்னு தெரிஞ்சுக்கலாமா?","Lost + reason + supplier","New: lost-order reasons"]
+    ["Let me confirm: [company], [town], [product, size, grade], [tonnes], by [date], at Rs ___ per tonne, [payment terms]. Is that correct?","கன்ஃபர்ம் பண்ணிக்கறேன்: [கம்பெனி], [ஊர்], [மெட்டீரியல், சைஸ், கிரேடு], [டன்], [தேதி]க்குள்ள, டன்னுக்கு Rs ___, [பேமெண்ட்]. சரிதானே?","Confirmed summary","Makes every field above accurate","Sri Murugan Engineering, Ambattur — 10 mm E250 plate 10 MT + ISMC 100 5 MT, by 8 Dec, Rs 59,200/MT, 30 days credit — confirmed"],
+    ["Shall I book the order now?","ஆர்டரை இப்பவே புக் பண்ணலாமா?","Ordered / Not yet","Ordered on the call","Not yet"],
+    ["If not today, what is stopping you?","இன்னைக்கு இல்லனா, என்ன தடை?","Price / Stock / Delivery / Quality / Credit / Approval / Comparing quotes","Objections customers raise (the real reason, not a guess)","Approval — partner to confirm"],
+    ["What day and time shall I call you back?","எந்த நாள், எத்தனை மணிக்கு திரும்ப கால் பண்ணட்டும்?","Day + time","Follow-up fixed (top miss today: 670 calls)","Friday 5 Dec, 11:00 am"],
+    ["If you are going with another supplier, may I know why?","வேற சப்ளையர்கிட்ட வாங்குறீங்கனா, என்ன காரணம்னு தெரிஞ்சுக்கலாமா?","Lost + reason + supplier","New: lost-order reasons","Lost — ABC Traders, Rs 700 per MT cheaper"]
    ],
    tip:"After the call: send the written quote on WhatsApp within 30 minutes, and log the follow-up date and time."}
 ];
@@ -185,7 +186,7 @@ STAGES.forEach(function(st,i){
   html+='<div class="card" id="'+id+'"><h2><span class="stage-num">Stage '+n+'</span>'+esc(st.t)+(st.sub?' <span style="font-weight:400;color:var(--muted);font-size:13px">('+esc(st.sub)+')</span>':'')+'</h2>';
   html+='<p class="intro">'+esc(st.intro)+'</p>';
   st.q.forEach(function(q,j){
-    html+='<div class="q"><div class="qn">'+n+'.'+(j+1)+'</div><div><div class="en">'+esc(q[0])+'</div><div class="ta" lang="ta">'+esc(q[1])+'</div></div><div class="why"><b>Record as:</b> '+esc(q[2])+'<br><b>Feeds:</b> '+esc(q[3])+'</div></div>';
+    html+='<div class="q"><div class="qn">'+n+'.'+(j+1)+'</div><div><div class="en">'+esc(q[0])+'</div><div class="ta" lang="ta">'+esc(q[1])+'</div></div><div class="why"><b>Record as:</b> '+esc(q[2])+(q[4]?'<div class="ex"><b>Example:</b> '+esc(q[4])+'</div>':'<br>')+'<b>Feeds:</b> '+esc(q[3])+'</div></div>';
   });
   if(st.tip) html+='<div class="tip">'+esc(st.tip)+'</div>';
   html+='</div>';
