@@ -74,6 +74,10 @@ h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 /* bar lists */
 .rows{display:flex;flex-direction:column;gap:9px}
+.exl{margin-top:12px;padding:7px 10px;background:#f4f8fd;border-left:3px solid #2a78d6;border-radius:4px;font-size:12px;line-height:1.45;color:var(--ink-2)}
+.exl b{color:#121417;font-weight:600}.exl em{font-style:normal;color:var(--muted)}
+.exl.neg{background:#fdf3f3;border-left-color:var(--neg)}
+.stack .exl{margin-top:6px}
 .row{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;align-items:center;gap:10px;font-size:13px;cursor:default}
 .row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
 .row .t{height:10px;background:var(--track);border-radius:999px;overflow:hidden}
@@ -156,7 +160,7 @@ var company=(params.get('c')||'crayon').toLowerCase(); if(company!=='bsc'&&compa
 var NAME={bsc:'BSC',crayon:'Crayon'};
 var REPS={bsc:['Varsha','Venkatesh']};
 var rep=params.get('r')||''; rep=rep?rep.charAt(0).toUpperCase()+rep.slice(1).toLowerCase():'';
-var lastData=null;
+var lastData=null, EX={};
 function who(){return rep?rep+'\u2019s':NAME[company];}
 var LABEL={price_high:'Price too high',competitor_cheaper:'Competitor is cheaper',credit_terms:'Credit terms',delivery_time:'Delivery time',quality_doubt:'Doubts on quality',
  min_quantity:'Minimum quantity',stock_availability:'Stock availability',transport_cost:'Transport cost',
@@ -182,10 +186,14 @@ document.addEventListener('mousemove',function(e){var t=e.target.closest('[data-
   var x=Math.min(e.clientX+14,innerWidth-tipg.offsetWidth-8);tipg.style.left=x+'px';tipg.style.top=(e.clientY+14)+'px';});
 
 /* ---------- building blocks ---------- */
-function kpi(label,val,num,den,sub){
+function exTxt(k){return EX[k]||'';}
+function exLine(k,lab,cls){var t=exTxt(k);if(!t)return '';
+  return '<div class="exl'+(cls?' '+cls:'')+'"><b>Example</b>'+(lab?' <em>· '+esc(lab)+'</em>':'')+': '+esc(t)+'</div>';}
+function exTip(k){var t=exTxt(k);return t?'<br><i>e.g. '+esc(t)+'</i>':'';}
+function kpi(label,val,num,den,sub,exk){
   var p=den?Math.round(100*num/den):0;
   return '<div class="card kpi"><div class="l">'+label+'</div><div class="v">'+val+'</div>'+
-    '<div class="meter"><i style="width:'+p+'%"></i></div><div class="s">'+sub+'</div></div>';
+    '<div class="meter"><i style="width:'+p+'%"></i></div><div class="s">'+sub+'</div>'+(exk?exLine(exk):'')+'</div>';
 }
 function rows(list,den,opt){
   opt=opt||{};
@@ -196,26 +204,29 @@ function rows(list,den,opt){
     var pill='';
     if(opt.win&&opt.win[x.name]!=null){var wv=opt.win[x.name];pill='<span class="pill '+(wv<opt.avg-5?'lo':wv>opt.avg+5?'hi':'mid')+'">'+wv+'% win</span>';}
     if(opt.win&&!pill)pill='<span></span>';
-    return '<div class="row'+(opt.win?' w4':'')+'" data-tip="<b>'+esc(nice(x.name))+'</b><br>'+x.count+' of '+den+' calls ('+p+'%)'+(opt.win&&opt.win[x.name]!=null?'<br>'+opt.win[x.name]+'% of these still ended in order or interest':'')+'">'+
+    return '<div class="row'+(opt.win?' w4':'')+'" data-tip="<b>'+esc(nice(x.name))+'</b><br>'+x.count+' of '+den+' calls ('+p+'%)'+(opt.win&&opt.win[x.name]!=null?'<br>'+opt.win[x.name]+'% of these still ended in order or interest':'')+(opt.ex?exTip(opt.ex+x.name):'')+'">'+
       '<div class="n">'+esc(nice(x.name))+'</div><div class="t"><i style="width:'+w+'%"></i></div>'+
       '<div class="v">'+p+'%<span>'+x.count+'</span></div>'+pill+'</div>';
-  }).join('')+'</div>';
+  }).join('')+'</div>'+(opt.ex?topEx(list,opt.ex):'');
 }
+function topEx(list,pre){for(var i=0;i<list.length;i++){if(exTxt(pre+list[i].name))return exLine(pre+list[i].name,nice(list[i].name));}return '';}
 function rateRows(list,avg){
   if(!list||!list.length)return '<div class="csub">Not enough calls yet.</div>';
   return '<div class="rows">'+list.slice(0,8).map(function(x){
     var cls=x.win_pct<avg-5?'lo':x.win_pct>avg+5?'hi':'mid';
-    return '<div class="row w4" data-tip="<b>'+esc(nice(x.name))+'</b><br>'+x.win_pct+'% of '+x.calls+' calls ended in order or interest<br>Average: '+avg+'%">'+
+    return '<div class="row w4" data-tip="<b>'+esc(nice(x.name))+'</b><br>'+x.win_pct+'% of '+x.calls+' calls ended in order or interest<br>Average: '+avg+'%'+exTip('seg:'+x.name)+'">'+
       '<div class="n">'+esc(nice(x.name))+'</div>'+
       '<div class="t"><i style="width:'+x.win_pct+'%"></i></div><div class="v">'+x.win_pct+'%<span>'+x.calls+'</span></div>'+
       '<span class="pill '+cls+'">'+(x.win_pct>=avg?'+':'')+(x.win_pct-avg)+' pts</span></div>';
-  }).join('')+'</div>';
+  }).join('')+'</div>'+topEx(list,'seg:');
 }
 function stack(title,sub,parts){
   var tot=parts.reduce(function(a,p){return a+p.n;},0); if(!tot)return '';
   var segs=parts.filter(function(p){return p.n;}).map(function(p){var v=pct(p.n,tot);
-    return '<div class="'+(p.cls||'')+'" style="flex:'+p.n+';background:'+p.c+'" data-tip="<b>'+p.l+'</b><br>'+p.n+' of '+tot+' calls ('+v+'%)">'+(v>=8?v+'%':'')+'</div>';}).join('');
-  return '<div class="stack"><div class="lab"><b>'+title+'</b><span>'+sub+'</span></div><div class="sbar">'+segs+'</div></div>';
+    return '<div class="'+(p.cls||'')+'" style="flex:'+p.n+';background:'+p.c+'" data-tip="<b>'+p.l+'</b><br>'+p.n+' of '+tot+' calls ('+v+'%)'+(p.k?exTip(p.k):'')+'">'+(v>=8?v+'%':'')+'</div>';}).join('');
+    var neg=parts[0],pos=parts[parts.length-1];
+  var exs=(neg.k?exLine(neg.k,neg.l,'neg'):'')+(pos.k?exLine(pos.k,pos.l):'');
+  return '<div class="stack"><div class="lab"><b>'+title+'</b><span>'+sub+'</span></div><div class="sbar">'+segs+'</div>'+exs+'</div>';
 }
 function lineChart(weeks){
   weeks=weeks.filter(function(w){return w.total>=5;});
@@ -280,6 +291,7 @@ function render(d){
       ((window.BSG_USER&&window.BSG_USER.is_admin)?'. Check automation\\logs\\run_history.txt on the server.':'. Please inform the admin.');
       meta.style.color='#b54708';meta.style.fontWeight='600';}}
   if(!d.total_calls){body.innerHTML='<div class="empty" style="margin-top:14px">No analysed sales calls yet for '+(rep?rep+' ('+NAME[company]+')':NAME[company])+'.'+(rep?' Calls appear here once they are sorted by rep.':'')+'</div>';return;}
+  EX=d.examples||{};
   var N=d.total_calls, V=d.v2_calls||0, o=d.outcomes||{}, s=d.sentiment||{}, cs=d.call_satisfaction||{}, pr=d.price_reaction||{};
   var won=(o.order||0)+(o.interested||0), winPct=pct(won,N);
   var weeks=d.sentiment_by_week||[], from=weeks.length?fmtDate(weeks[0].week):'';
@@ -289,7 +301,7 @@ function render(d){
   var hero=el('<div class="hero"></div>');
   hero.appendChild(el('<div class="card"><div class="hero-num">'+winPct+'%</div>'+
     '<div class="hero-lab">of '+who()+' sales calls end in an order or a firm interest</div>'+
-    '<div class="hero-sub">Based on '+N.toLocaleString('en-IN')+' customer sales calls'+(from?', from '+from+' to '+fmtDate(d.generated_at):'')+'. Internal and empty calls are left out.</div>'+
+    exLine('out:won','order or firm interest')+'<div class="hero-sub">Based on '+N.toLocaleString('en-IN')+' customer sales calls'+(from?', from '+from+' to '+fmtDate(d.generated_at):'')+'. Internal and empty calls are left out.</div>'+
     (plan.headline?'<div class="finding"><b>Key finding:</b> '+esc(plan.headline)+'</div>':'')+'</div>'));
   var tc=el('<div class="card"><p class="ctitle">Conversion by week</p><p class="csub">Share of sales calls ending in an order or interest. Dashed line is the average. Hover for details.</p></div>');
   tc.appendChild(lineChart(weeks));hero.appendChild(tc);body.appendChild(hero);
@@ -297,18 +309,18 @@ function render(d){
   /* KPIs */
   var priced=V-(pr.not_discussed||0);
   body.appendChild(el('<div class="kpis">'+
-    kpi('Ordered on the call',(d.order_pct||0)+'%',o.order||0,N,(o.order||0)+' of '+N+' calls')+
-    (V?kpi('Satisfied with how we handled the call',pct(cs.satisfied||0,V)+'%',cs.satisfied||0,V,(cs.satisfied||0)+' of '+V+' calls'):'')+
-    (V?kpi('Accepted our price',pct(pr.accepted||0,priced)+'%',pr.accepted||0,priced,'of '+priced+' calls where price came up'):'')+
-    kpi('Price was the main blocker',(d.price_blocker_pct||0)+'%',d.price_blocker_pct||0,100,'of all sales calls')+'</div>'));
+    kpi('Ordered on the call',(d.order_pct||0)+'%',o.order||0,N,(o.order||0)+' of '+N+' calls','out:order')+
+    (V?kpi('Satisfied with how we handled the call',pct(cs.satisfied||0,V)+'%',cs.satisfied||0,V,(cs.satisfied||0)+' of '+V+' calls','sat:satisfied'):'')+
+    (V?kpi('Accepted our price',pct(pr.accepted||0,priced)+'%',pr.accepted||0,priced,'of '+priced+' calls where price came up','pr:accepted'):'')+
+    kpi('Price was the main blocker',(d.price_blocker_pct||0)+'%',d.price_blocker_pct||0,100,'of all sales calls','blocker')+'</div>'));
 
   /* feelings */
   if(V){
     body.appendChild(el('<h2>How customers feel <small>'+V+' calls</small></h2>'));
     var c=el('<div class="card"></div>');
-    c.innerHTML=stack('Mood on the call','customer tone',[{l:'Negative',n:s.negative||0,c:'var(--neg)'},{l:'Neutral',n:s.neutral||0,c:'var(--neu)',cls:'neu'},{l:'Positive',n:s.positive||0,c:'var(--pos)'}])+
-      stack('Happy with how we handled the call','clear answers, quick response, courtesy',[{l:'Dissatisfied',n:cs.dissatisfied||0,c:'var(--neg)'},{l:'Neutral or unclear',n:(cs.neutral||0)+(cs.unknown||0),c:'var(--neu)',cls:'neu'},{l:'Satisfied',n:cs.satisfied||0,c:'var(--pos)'}])+
-      stack('Reaction to our price','only calls where price came up',[{l:'Said too high',n:pr.too_high||0,c:'var(--neg)'},{l:'Negotiating',n:pr.negotiating||0,c:'var(--neu)',cls:'neu'},{l:'Accepted',n:pr.accepted||0,c:'var(--pos)'}])+
+    c.innerHTML=stack('Mood on the call','customer tone',[{l:'Negative',n:s.negative||0,c:'var(--neg)',k:'sen:negative'},{l:'Neutral',n:s.neutral||0,c:'var(--neu)',cls:'neu',k:'sen:neutral'},{l:'Positive',n:s.positive||0,c:'var(--pos)',k:'sen:positive'}])+
+      stack('Happy with how we handled the call','clear answers, quick response, courtesy',[{l:'Dissatisfied',n:cs.dissatisfied||0,c:'var(--neg)',k:'sat:dissatisfied'},{l:'Neutral or unclear',n:(cs.neutral||0)+(cs.unknown||0),c:'var(--neu)',cls:'neu',k:'sat:neutral'},{l:'Satisfied',n:cs.satisfied||0,c:'var(--pos)',k:'sat:satisfied'}])+
+      stack('Reaction to our price','only calls where price came up',[{l:'Said too high',n:pr.too_high||0,c:'var(--neg)',k:'pr:too_high'},{l:'Negotiating',n:pr.negotiating||0,c:'var(--neu)',cls:'neu',k:'pr:negotiating'},{l:'Accepted',n:pr.accepted||0,c:'var(--pos)',k:'pr:accepted'}])+
       '<div class="legend"><span><i style="background:var(--neg)"></i>Negative / dissatisfied / too high</span><span><i style="background:var(--neu)"></i>Neutral / negotiating</span><span><i style="background:var(--pos)"></i>Positive / satisfied / accepted</span></div>';
     body.appendChild(c);
   }
@@ -317,26 +329,26 @@ function render(d){
   var winObj={};(d.win_by_objection||[]).forEach(function(x){winObj[x.name]=x.win_pct;});
   body.appendChild(el('<h2>Where we win and lose sales</h2>'));
   var g=el('<div class="g3"></div>');
-  g.appendChild(el('<div class="card"><p class="ctitle">Objections customers raise</p><p class="csub">Share of calls raising it, and how often those calls still convert (average '+winPct+'%)</p>'+rows(d.top_objections,N,{win:winObj,avg:winPct})+'</div>'));
-  g.appendChild(el('<div class="card"><p class="ctitle">Where the sale slips on our side</p><p class="csub">What the salesperson could have done better</p>'+rows(d.rep_missed,V||N)+'</div>'));
+  g.appendChild(el('<div class="card"><p class="ctitle">Objections customers raise</p><p class="csub">Share of calls raising it, and how often those calls still convert (average '+winPct+'%)</p>'+rows(d.top_objections,N,{win:winObj,avg:winPct,ex:'ob:'})+'</div>'));
+  g.appendChild(el('<div class="card"><p class="ctitle">Where the sale slips on our side</p><p class="csub">What the salesperson could have done better</p>'+rows(d.rep_missed,V||N,{ex:'miss:'})+'</div>'));
   g.appendChild(el('<div class="card"><p class="ctitle">Conversion by customer type</p><p class="csub">Versus the '+winPct+'% average. Call counts in grey.</p>'+rateRows(d.win_by_segment,winPct)+'</div>'));
   body.appendChild(g);
 
   /* customers */
   body.appendChild(el('<h2>What customers want</h2>'));
   var g2=el('<div class="g3"></div>');
-  g2.appendChild(el('<div class="card"><p class="ctitle">Products asked about</p><p class="csub">Share of sales calls</p>'+rows(d.top_products,N)+'</div>'));
-  g2.appendChild(el('<div class="card"><p class="ctitle">What they value besides price</p><p class="csub">Asked for or stressed on the call</p>'+rows(d.needs,V||N)+'</div>'));
-  g2.appendChild(el('<div class="card"><p class="ctitle">How they behave</p><p class="csub">Buying behaviour seen on the call</p>'+rows(d.behaviour,V||N)+'</div>'));
+  g2.appendChild(el('<div class="card"><p class="ctitle">Products asked about</p><p class="csub">Share of sales calls</p>'+rows(d.top_products,N,{ex:'p:'})+'</div>'));
+  g2.appendChild(el('<div class="card"><p class="ctitle">What they value besides price</p><p class="csub">Asked for or stressed on the call</p>'+rows(d.needs,V||N,{ex:'need:'})+'</div>'));
+  g2.appendChild(el('<div class="card"><p class="ctitle">How they behave</p><p class="csub">Buying behaviour seen on the call</p>'+rows(d.behaviour,V||N,{ex:'beh:'})+'</div>'));
   body.appendChild(g2);
 
   /* market */
   var intent=Object.keys(d.intent||{}).map(function(k){return {name:k,count:d.intent[k]};}).sort(function(a,b){return b.count-a.count;});
   body.appendChild(el('<h2>Market</h2>'));
   var g3=el('<div class="g3"></div>');
-  g3.appendChild(el('<div class="card"><p class="ctitle">Why they call</p><p class="csub">Main reason for the call</p>'+rows(intent,N)+'</div>'));
-  g3.appendChild(el('<div class="card"><p class="ctitle">Where customers are</p><p class="csub">Town or district mentioned</p>'+rows(d.regions,N)+'</div>'));
-  g3.appendChild(el('<div class="card"><p class="ctitle">Competitors mentioned</p><p class="csub">Share of sales calls</p>'+rows(d.competitors,N)+'</div>'));
+  g3.appendChild(el('<div class="card"><p class="ctitle">Why they call</p><p class="csub">Main reason for the call</p>'+rows(intent,N,{ex:'int:'})+'</div>'));
+  g3.appendChild(el('<div class="card"><p class="ctitle">Where customers are</p><p class="csub">Town or district mentioned</p>'+rows(d.regions,N,{ex:'reg:'})+'</div>'));
+  g3.appendChild(el('<div class="card"><p class="ctitle">Competitors mentioned</p><p class="csub">Share of sales calls</p>'+rows(d.competitors,N,{ex:'comp:'})+'</div>'));
   body.appendChild(g3);
 
   renderPlan(d,body);
