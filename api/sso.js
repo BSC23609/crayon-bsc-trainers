@@ -47,6 +47,7 @@ module.exports = async (req, res) => {
     return page(res, 401, e.expired ? "That sign-in link expired. Open the app again from the group portal."
                                     : "Group sign-in could not be verified.");
   }
+  if (A.isBlocked(claims)) return page(res, 403, "This account does not have access to Sales AI Suite.");
   try {
     await A.ensureTables();
     const ident = String(claims.emp_no || claims.sub || "").trim();

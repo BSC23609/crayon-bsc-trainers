@@ -34,6 +34,7 @@ module.exports = async (req, res) => {
         const mins = Math.ceil((new Date(u.locked_until) - new Date()) / 60000);
         return res.status(429).json({ error: `Too many wrong attempts. Try again in ${mins} min, or ask an admin to reset your password.` });
       }
+      if (u && A.isBlocked(u)) return res.status(403).json({ error: "This account does not have access to Sales AI Suite." });
       if (!u || !u.active || !A.checkPw(pw, u.pw_hash)) {
         if (u) {
           const fails = u.failed + 1;
