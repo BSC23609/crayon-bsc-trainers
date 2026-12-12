@@ -53,7 +53,7 @@ async function sendWhatsApp(number, otp) {
   r = await fetch(url, {
     method: "POST",
     headers: { "Authorization": "Bearer " + WATI_TOKEN, "Content-Type": "application/json" },
-    body: JSON.stringify({ template_name: TEMPLATE, broadcast_name: "sales_pw_reset",
+    body: JSON.stringify({ template_name: TEMPLATE, broadcast_name: "SALES_TRAINER_password_reset",
                            parameters: [{ name: "1", value: otp }] }),
   });
   } catch (err) {
