@@ -33,6 +33,11 @@ function callMix(rows) {
   for (const k of CALL_TYPES) if (c.get(k)) types[k] = c.get(k);
   return { total_recorded: total, types, junk, junk_pct: total ? rnd(100 * junk / total) : 0 };
 }
+// Customer only checking our rate -> not the rep's missed follow-up (same rule as build_analytics.py)
+function isPriceCheck(r) {
+  return (r.miss || []).includes("no_follow_up_fixed") && ["callback", "unclear", "not_interested"].includes(r.out)
+    && (r.beh || []).some((b) => b === "price_shopper" || b === "comparing_quotes") ? 1 : 0;
+}
 function aggregate(all) {
   const recs = all.filter((r) => !r.t), v2 = recs.filter((r) => r.v >= 2), total = recs.length;
   const sent = counter(), intent = counter(), outc = counter(), urg = counter();
@@ -55,10 +60,14 @@ function aggregate(all) {
     }
   }
   const sat = counter(), prc = counter(), beh = counter(), need = counter(), miss = counter(), satN = counter(), satW = counter();
+  let priceCheck = 0;
   for (const r of v2) {
     const won = r.out === "order" || r.out === "interested" ? 1 : 0;
     sat.add(r.sat || "unknown"); prc.add(r.pr || "not_discussed");
-    for (const b of r.beh || []) beh.add(b); for (const n of r.need || []) need.add(n); for (const m of r.miss || []) miss.add(m);
+    const pc = isPriceCheck(r);
+    priceCheck += pc;
+    for (const b of r.beh || []) beh.add(b); for (const n of r.need || []) need.add(n);
+    for (const m of r.miss || []) if (!(pc && m === "no_follow_up_fixed")) miss.add(m);
     satN.add(r.sat || "unknown"); satW.add(r.sat || "unknown", won);
   }
   const top = (m) => most(m, TOP_N).map(([name, count]) => ({ name, count }));
@@ -79,7 +88,7 @@ function aggregate(all) {
     order_pct: total ? rnd(100 * (outc.get("order") || 0) / total) : 0,
     call_satisfaction: pick(sat, ["satisfied", "neutral", "dissatisfied", "unknown"]),
     price_reaction: pick(prc, ["accepted", "negotiating", "too_high", "not_discussed"]),
-    behaviour: all_(beh), needs: all_(need), rep_missed: all_(miss),
+    behaviour: all_(beh), needs: all_(need), rep_missed: all_(miss), price_check: priceCheck,
     win_by_segment: rate(seg, segWin), win_by_objection: rate(obj, objWin),
     win_by_satisfaction: most(satN).filter(([, n]) => n >= 5).map(([name, n]) => ({ name, calls: n, win_pct: rnd(100 * (satW.get(name) || 0) / n) })),
   };

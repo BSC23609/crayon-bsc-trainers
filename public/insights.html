@@ -320,9 +320,14 @@ function show(d){
   if(rangeText()&&rg.partial){var body2=document.getElementById('body');
     body2.insertBefore(el('<div class="rnote">Date filter is working on the latest 2,000 sales calls only'+(rg.data_from?' (from '+fmtDate(rg.data_from)+')':'')+'. The full call history and the spam count arrive with the next daily update on the server.</div>'),body2.firstChild);}
 }
+function dataPeriod(d){var rg=(lastData&&lastData.range)||{},w=d.sentiment_by_week||[];
+  if(rangeText())return 'Showing calls '+rangeText();
+  var f=(!rg.partial&&rg.data_from)||(w.length?w[0].week:''),t=(!rg.partial&&rg.data_to)||d.generated_at;
+  return f?'Data from '+fmtDate(f)+' to '+fmtDate(t):'';}
 function render(d){
   var body=document.getElementById('body');body.innerHTML='';
-  document.getElementById('meta').textContent=d.generated_at?('Updated '+fmtDate(d.generated_at)+' · '+(d.new_this_run||0)+' new calls in the last run'):'';
+  var per=dataPeriod(d);
+  document.getElementById('meta').textContent=(per?per+' · ':'')+(d.generated_at?('Updated '+fmtDate(d.generated_at)+' · '+(d.new_this_run||0)+' new calls in the last run'):'');
   var meta=document.getElementById('meta'); meta.style.color=''; meta.style.fontWeight='';
   if(d.generated_at){var age=Math.floor((new Date().setHours(0,0,0,0)-new Date(d.generated_at+'T00:00:00'))/864e5);
     if(age>=2){meta.textContent='⚠ Last updated '+fmtDate(d.generated_at)+' ('+age+' days ago) — the daily update has not run since'+
@@ -372,7 +377,7 @@ function render(d){
   body.appendChild(el('<h2>Where we win and lose sales</h2>'));
   var g=el('<div class="g3"></div>');
   g.appendChild(el('<div class="card"><p class="ctitle">Objections customers raise</p><p class="csub">Share of calls raising it, and how often those calls still convert (average '+winPct+'%)</p>'+rows(d.top_objections,N,{win:winObj,avg:winPct,ex:'ob:'})+'</div>'));
-  g.appendChild(el('<div class="card"><p class="ctitle">Where the sale slips on our side</p><p class="csub">What the salesperson could have done better</p>'+rows(d.rep_missed,V||N,{ex:'miss:'})+'</div>'));
+  g.appendChild(el('<div class="card"><p class="ctitle">Where the sale slips on our side</p><p class="csub">What the salesperson could have done better</p>'+rows(d.rep_missed,V||N,{ex:'miss:'})+notMissed(d,V||N)+'</div>'));
   g.appendChild(el('<div class="card"><p class="ctitle">Conversion by customer type</p><p class="csub">Versus the '+winPct+'% average. Call counts in grey.</p>'+rateRows(d.win_by_segment,winPct)+'</div>'));
   body.appendChild(g);
 
@@ -419,6 +424,16 @@ function junkCard(d){
   c.appendChild(el('<h2>Spam &amp; unanswered calls <small>'+T.toLocaleString('en-IN')+' recorded calls</small></h2>'));
   c.appendChild(el(h+'</div>'));
   var f=document.createDocumentFragment();while(c.firstChild)f.appendChild(c.firstChild);return f;
+}
+/* calls that used to sit under "No follow-up fixed" but are not the rep's miss */
+function notMissed(d,den){
+  var cm=d.call_mix||{}, pc=d.price_check, parts=[];
+  if(cm.total_recorded)parts.push({name:'Spam / no response',count:cm.junk||0,den:cm.total_recorded,tip:'Nobody speaking, spam, irrelevant or wrong-number calls. Left out of all sales charts (see the Spam section).',unit:'recorded calls'});
+  if(pc!=null)parts.push({name:'Price checking only',count:pc,den:den,tip:'Customer only checked our rate (price shopper / comparing quotes) and did not order or show interest. Not counted as a missed follow-up.',unit:'sales calls'});
+  if(!parts.length)return '';
+  var max=Math.max.apply(null,parts.map(function(x){return x.count;}))||1;
+  return '<p class="csub" style="margin:16px 0 8px">Not counted as a missed follow-up</p><div class="rows">'+parts.map(function(x){var p=pct(x.count,x.den),w=Math.max(2,Math.round(100*x.count/max));
+    return '<div class="row" data-tip="<b>'+x.name+'</b><br>'+x.count+' of '+x.den+' '+x.unit+' ('+p+'%)<br>'+x.tip+'"><div class="n">'+x.name+'</div><div class="t"><i style="width:'+w+'%;background:#8a919c"></i></div><div class="v">'+p+'%<span>'+x.count+'</span></div></div>';}).join('')+'</div>';
 }
 function items(arr,fields){
   if(!arr||!arr.length)return '<div class="csub">Nothing yet.</div>';
