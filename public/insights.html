@@ -127,6 +127,26 @@ h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
 .chat textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;height:40px}
 .chat .send{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:0 14px;font-weight:600;cursor:pointer}
 .chat .send:disabled{opacity:.5}
+/* date range */
+.range{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.range select,.range input{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 8px}
+.range input{width:140px}
+.range .cust{display:none;align-items:center;gap:6px}
+.range.custom .cust{display:inline-flex}
+.range button{font:inherit;font-size:13px;border:0;background:var(--brand);color:#fff;border-radius:8px;padding:7px 12px;cursor:pointer}
+.rnote{margin-top:10px;font-size:12.5px;color:#7a4b00;background:#fff8e6;border:1px solid #f3dfa6;border-radius:10px;padding:10px 14px}
+/* spam card */
+.junk{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.junk .big{font-size:44px;font-weight:650;line-height:1;color:var(--bad-text);letter-spacing:-.02em}
+.junk .big small{font-size:18px;color:var(--ink-2);font-weight:500;margin-left:6px}
+.junk .lab{font-size:13.5px;color:var(--ink);margin-top:8px}
+.junk .sm{font-size:12px;color:var(--muted);margin-top:8px}
+.jt{width:100%;border-collapse:collapse;font-size:13px}
+.jt th{font-weight:600;color:var(--ink-2);text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);font-size:12px}
+.jt th:first-child,.jt td:first-child{text-align:left}
+.jt td{padding:6px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums}
+.jt td.hi{color:var(--bad-text);font-weight:600}
+@media (max-width:900px){.junk{grid-template-columns:1fr}}
 @media (max-width:900px){.hero,.g2,.g3,.items{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:480px){.wrap{padding:12px}.hero-num{font-size:52px}.kpi .v{font-size:24px}.row{grid-template-columns:minmax(80px,40%) 1fr auto}}
 </style>
@@ -140,7 +160,10 @@ h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
     <button class="ghost" id="refresh" type="button">Refresh</button>
     <a class="ghost" href="index.html">Home</a>
   </div>
-  <div class="bar2"><div class="reptabs" id="reptabs" role="tablist" aria-label="Sales rep"></div><div class="meta" id="meta"></div></div>
+  <div class="bar2"><div class="reptabs" id="reptabs" role="tablist" aria-label="Sales rep"></div><div class="range" id="range"><span>Dates</span>
+    <select id="rsel" aria-label="Date range"><option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="tm">This month</option><option value="lm">Last month</option><option value="custom">Custom…</option></select>
+    <span class="cust"><input type="date" id="rfrom" aria-label="From date"> to <input type="date" id="rto" aria-label="To date"><button type="button" id="rapply">Apply</button></span></div></div>
+  <div class="meta" id="meta" style="text-align:right;margin-top:6px"></div>
   <div id="body"></div>
   <div class="foot">Built by AI from recorded sales calls and updated daily. Action-plan ideas are suggestions to evaluate; confirm specifics with your team.</div>
 </div>
@@ -158,8 +181,20 @@ h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
 var params=new URLSearchParams(location.search);
 var company=(params.get('c')||'crayon').toLowerCase(); if(company!=='bsc'&&company!=='crayon')company='crayon';
 var NAME={bsc:'BSC',crayon:'Crayon'};
-var REPS={bsc:['Varsha','Venkatesh']};
-var rep=params.get('r')||''; rep=rep?rep.charAt(0).toUpperCase()+rep.slice(1).toLowerCase():'';
+var rep=params.get('r')||'';
+var rFrom=params.get('from')||'', rTo=params.get('to')||'', rPreset=params.get('range')||(rFrom||rTo?'custom':'all');
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function presetDates(v){var t=new Date(),f=null,e=new Date(t);
+  if(v==='7'||v==='30'||v==='90'){f=new Date(t);f.setDate(t.getDate()-(+v-1));}
+  else if(v==='tm'){f=new Date(t.getFullYear(),t.getMonth(),1);}
+  else if(v==='lm'){f=new Date(t.getFullYear(),t.getMonth()-1,1);e=new Date(t.getFullYear(),t.getMonth(),0);}
+  else return null;
+  return [iso(f),iso(e)];}
+function syncUrl(){var q='?c='+company+(rep?'&r='+encodeURIComponent(rep.toLowerCase()):'');
+  if(rPreset!=='all')q+=(rPreset==='custom'?'&from='+rFrom+'&to='+rTo:'&range='+rPreset);
+  history.replaceState(null,'',q);}
+function rangeText(){if(rPreset==='all'||(!rFrom&&!rTo))return '';
+  return (rFrom?fmtDate(rFrom):'start')+' to '+(rTo?fmtDate(rTo):'today');}
 var lastData=null, EX={};
 function who(){return rep?rep+'\u2019s':NAME[company];}
 var LABEL={price_high:'Price too high',competitor_cheaper:'Competitor is cheaper',credit_terms:'Credit terms',delivery_time:'Delivery time',quality_doubt:'Doubts on quality',
@@ -176,7 +211,7 @@ var LABEL={price_high:'Price too high',competitor_cheaper:'Competitor is cheaper
 function nice(k){return LABEL[k]||String(k).replace(/_/g,' ').replace(/^\w/,function(c){return c.toUpperCase();});}
 function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function pct(a,b){return b?Math.round(100*a/b):0;}
-function fmtDate(iso){if(!iso)return'';var d=new Date(iso+'T00:00:00');return d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});}
+function fmtDate(iso){if(!iso)return'';var d=new Date(iso+'T00:00:00');return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:(d.getFullYear()!==new Date().getFullYear()?'numeric':undefined)});}
 function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild;}
 
 /* global tooltip for bars */
@@ -262,8 +297,8 @@ function lineChart(weeks){
 /* ---------- page ---------- */
 function show(d){
   lastData=d;
-  var reps=(d&&d.reps)?(REPS[company]||[]).filter(function(r){return d.reps[r];}):[];
-  if(reps.indexOf(rep)<0)rep='';
+  var reps=(d&&d.reps)?(d.rep_list||Object.keys(d.reps)).filter(function(r){return d.reps[r];}):[];
+  var mt=reps.filter(function(r){return r.toLowerCase()===String(rep).toLowerCase();});rep=mt.length?mt[0]:'';
   var tb=document.getElementById('reptabs');tb.innerHTML='';
   if(reps.length){
     var rc=d.rep_counts||{};
@@ -271,16 +306,19 @@ function show(d){
       b.setAttribute('aria-selected',r===rep?'true':'false');if(r===rep)b.className='on';
       var n=r?(rc[r]!=null?rc[r]:d.reps[r].total_calls):d.total_calls;
       b.innerHTML=esc(r||'Overall')+' <small>'+(n||0).toLocaleString('en-IN')+'</small>';
-      b.onclick=function(){rep=r;history.replaceState(null,'','?c='+company+(rep?'&r='+rep.toLowerCase():''));show(lastData);
+      b.onclick=function(){rep=r;syncUrl();show(lastData);
         if(document.getElementById('chat').classList.contains('open'))drawChat();};tb.appendChild(b);});
   }
   var v=d;
   if(rep){v=Object.assign({},d.reps[rep]);v.generated_at=v.generated_at||d.generated_at;}
   render(v);
   if(reps.length&&!rep&&d.rep_counts&&d.rep_counts.unsorted){
-    var note=el('<div class="repnote">Overall covers every call. '+d.rep_counts.unsorted.toLocaleString('en-IN')+' call(s) could not yet be matched to Varsha or Venkatesh, so they appear only here.</div>');
+    var note=el('<div class="repnote">Overall covers every call. '+d.rep_counts.unsorted.toLocaleString('en-IN')+' call(s) could not yet be matched to '+(reps.length===2?reps.join(' or '):'an executive')+', so they appear only here.</div>');
     var body=document.getElementById('body');body.insertBefore(note,body.firstChild);
   }
+  var rg=d.range||{};
+  if(rangeText()&&rg.partial){var body2=document.getElementById('body');
+    body2.insertBefore(el('<div class="rnote">Date filter is working on the latest 2,000 sales calls only'+(rg.data_from?' (from '+fmtDate(rg.data_from)+')':'')+'. The full call history and the spam count arrive with the next daily update on the server.</div>'),body2.firstChild);}
 }
 function render(d){
   var body=document.getElementById('body');body.innerHTML='';
@@ -290,7 +328,8 @@ function render(d){
     if(age>=2){meta.textContent='⚠ Last updated '+fmtDate(d.generated_at)+' ('+age+' days ago) — the daily update has not run since'+
       ((window.BSG_USER&&window.BSG_USER.is_admin)?'. Check automation\\logs\\run_history.txt on the server.':'. Please inform the admin.');
       meta.style.color='#b54708';meta.style.fontWeight='600';}}
-  if(!d.total_calls){body.innerHTML='<div class="empty" style="margin-top:14px">No analysed sales calls yet for '+(rep?rep+' ('+NAME[company]+')':NAME[company])+'.'+(rep?' Calls appear here once they are sorted by rep.':'')+'</div>';return;}
+  if(!d.total_calls){body.innerHTML='<div class="empty" style="margin-top:14px">'+(rangeText()?'No analysed sales calls for '+(rep?rep+' ('+NAME[company]+')':NAME[company])+' between '+rangeText()+'.':'No analysed sales calls yet for '+(rep?rep+' ('+NAME[company]+')':NAME[company])+'.'+(rep?' Calls appear here once they are sorted by rep.':''))+'</div>';
+    if(d.call_mix&&d.call_mix.total_recorded)body.appendChild(junkCard(d));return;}
   EX=d.examples||{};
   var N=d.total_calls, V=d.v2_calls||0, o=d.outcomes||{}, s=d.sentiment||{}, cs=d.call_satisfaction||{}, pr=d.price_reaction||{};
   var won=(o.order||0)+(o.interested||0), winPct=pct(won,N);
@@ -301,7 +340,7 @@ function render(d){
   var hero=el('<div class="hero"></div>');
   hero.appendChild(el('<div class="card"><div class="hero-num">'+winPct+'%</div>'+
     '<div class="hero-lab">of '+who()+' sales calls end in an order or a firm interest</div>'+
-    exLine('out:won','order or firm interest')+'<div class="hero-sub">Based on '+N.toLocaleString('en-IN')+' customer sales calls'+(from?', from '+from+' to '+fmtDate(d.generated_at):'')+'. Internal and empty calls are left out.</div>'+
+    exLine('out:won','order or firm interest')+'<div class="hero-sub">Based on '+N.toLocaleString('en-IN')+' customer sales calls'+(rangeText()?', '+rangeText():(from?', from '+from+' to '+fmtDate(d.generated_at):''))+'. Spam, empty and internal calls are left out.</div>'+
     (plan.headline?'<div class="finding"><b>Key finding:</b> '+esc(plan.headline)+'</div>':'')+'</div>'));
   var tc=el('<div class="card"><p class="ctitle">Conversion by week</p><p class="csub">Share of sales calls ending in an order or interest. Dashed line is the average. Hover for details.</p></div>');
   tc.appendChild(lineChart(weeks));hero.appendChild(tc);body.appendChild(hero);
@@ -313,6 +352,9 @@ function render(d){
     (V?kpi('Satisfied with how we handled the call',pct(cs.satisfied||0,V)+'%',cs.satisfied||0,V,(cs.satisfied||0)+' of '+V+' calls','sat:satisfied'):'')+
     (V?kpi('Accepted our price',pct(pr.accepted||0,priced)+'%',pr.accepted||0,priced,'of '+priced+' calls where price came up','pr:accepted'):'')+
     kpi('Price was the main blocker',(d.price_blocker_pct||0)+'%',d.price_blocker_pct||0,100,'of all sales calls','blocker')+'</div>'));
+
+  /* spam & unanswered */
+  if(d.call_mix&&d.call_mix.total_recorded)body.appendChild(junkCard(d));
 
   /* feelings */
   if(V){
@@ -354,6 +396,30 @@ function render(d){
   renderPlan(d,body);
 }
 
+var CT={no_response:'Nobody speaking',spam:'Spam or irrelevant',wrong_number:'Wrong number',sales:'Genuine sales calls',internal:'Internal calls',personal:'Personal',unclassified:'Not yet checked'};
+function junkCard(d){
+  var m=d.call_mix,t=m.types||{},T=m.total_recorded;
+  var jl=['no_response','spam','wrong_number'].map(function(k){return {name:k,count:t[k]||0};}).filter(function(x){return x.count;});
+  var ol=['sales','internal','personal','unclassified'].map(function(k){return {name:k,count:t[k]||0};}).filter(function(x){return x.count;});
+  var lab=function(list){return list.map(function(x){return {name:CT[x.name],count:x.count};});};
+  var h='<div class="card"><div class="junk"><div><div class="big">'+m.junk.toLocaleString('en-IN')+'<small>'+m.junk_pct+'%</small></div>'+
+    '<div class="lab">of '+T.toLocaleString('en-IN')+' recorded calls were spam, wrong numbers or had nobody speaking</div>'+
+    '<div class="sm">'+(rangeText()?rangeText():'All recorded calls')+'. These calls are left out of every other chart on this page.'+(t.unclassified?' '+t.unclassified.toLocaleString('en-IN')+' older call(s) are still being checked.':'')+'</div></div>'+
+    '<div><p class="ctitle">Breakdown</p><p class="csub">Share of all recorded calls</p>'+(jl.length?rows(lab(jl),T):'<div class="csub">None in these dates.</div>')+'</div>'+
+    '<div><p class="ctitle">All recorded calls</p><p class="csub">Everything else on the phones</p>'+rows(lab(ol),T)+'</div></div>';
+  var reps=(lastData&&lastData.reps&&!rep)?(lastData.rep_list||Object.keys(lastData.reps)):[];
+  var rr=reps.filter(function(r){var x=lastData.reps[r];return x&&x.call_mix&&x.call_mix.total_recorded;});
+  if(rr.length){
+    rr.sort(function(a,b){return lastData.reps[b].call_mix.junk_pct-lastData.reps[a].call_mix.junk_pct;});
+    h+='<p class="ctitle" style="margin-top:18px">By executive</p><table class="jt"><thead><tr><th>Executive</th><th>Recorded calls</th><th>Nobody speaking</th><th>Spam / irrelevant</th><th>Wrong number</th><th>Spam &amp; no response</th></tr></thead><tbody>'+
+      rr.map(function(r){var c=lastData.reps[r].call_mix,ty=c.types||{};
+        return '<tr><td>'+esc(r)+'</td><td>'+c.total_recorded.toLocaleString('en-IN')+'</td><td>'+(ty.no_response||0)+'</td><td>'+(ty.spam||0)+'</td><td>'+(ty.wrong_number||0)+'</td><td class="'+(c.junk_pct>m.junk_pct+5?'hi':'')+'">'+c.junk+' ('+c.junk_pct+'%)</td></tr>';}).join('')+'</tbody></table>';
+  }
+  var c=el('<div></div>');
+  c.appendChild(el('<h2>Spam &amp; unanswered calls <small>'+T.toLocaleString('en-IN')+' recorded calls</small></h2>'));
+  c.appendChild(el(h+'</div>'));
+  var f=document.createDocumentFragment();while(c.firstChild)f.appendChild(c.firstChild);return f;
+}
 function items(arr,fields){
   if(!arr||!arr.length)return '<div class="csub">Nothing yet.</div>';
   return '<div class="items">'+arr.map(function(x){
@@ -364,7 +430,7 @@ function items(arr,fields){
 }
 function renderPlan(d,body){
   var p=d.recommendations;
-  body.appendChild(el('<h2>Action plan'+(d.recommendations_at?' <small>generated '+fmtDate(d.recommendations_at)+' from the call data</small>':'')+'</h2>'));
+  body.appendChild(el('<h2>Action plan'+(d.recommendations_at?' <small>generated '+fmtDate(d.recommendations_at)+' from '+(d.plan_full_history?'all calls (not only the selected dates)':'the call data')+'</small>':'')+'</h2>'));
   if(!p){body.appendChild(el('<div class="empty">The action plan will appear after the next daily run.</div>'));return;}
   var tabs=[['Improve conversion',function(){return items(p.conversion,[['action','Do this'],['evidence','Evidence']]);}],
     ['What we can offer',function(){return items(p.offers,[['for_whom','For'],['why','Why']]);}],
@@ -382,12 +448,22 @@ function renderPlan(d,body){
 function load(){
   document.querySelectorAll('#seg button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-c')===company);});
   var rb=document.getElementById('refresh');rb.textContent='Loading...';
-  fetch('/api/analytics?company='+company+'&_='+Date.now()).then(function(r){return r.json();}).then(show)
+  var rs=document.getElementById('range'),sel=document.getElementById('rsel');sel.value=rPreset;rs.classList.toggle('custom',rPreset==='custom');
+  if(rPreset!=='all'&&rPreset!=='custom'){var pd=presetDates(rPreset);if(pd){rFrom=pd[0];rTo=pd[1];}}
+  if(rPreset==='all'){rFrom='';rTo='';}
+  document.getElementById('rfrom').value=rFrom;document.getElementById('rto').value=rTo;
+  var qs=(rFrom?'&from='+rFrom:'')+(rTo?'&to='+rTo:'');
+  fetch('/api/analytics?company='+company+qs+'&_='+Date.now()).then(function(r){return r.json();}).then(show)
     .catch(function(){document.getElementById('body').innerHTML='<div class="empty" style="margin-top:14px">Could not load insights. Try Refresh.</div>';})
     .then(function(){rb.textContent='Refresh';});
 }
 document.getElementById('refresh').onclick=load;
-document.getElementById('seg').onclick=function(e){var b=e.target.closest('button');if(!b)return;company=b.getAttribute('data-c');rep='';history.replaceState(null,'','?c='+company);load();if(document.getElementById('chat').classList.contains('open'))drawChat();};
+document.getElementById('rsel').onchange=function(){rPreset=this.value;
+  if(rPreset==='custom'){document.getElementById('range').classList.add('custom');if(!rFrom){var pd=presetDates('30');document.getElementById('rfrom').value=pd[0];document.getElementById('rto').value=pd[1];}return;}
+  syncUrl();load();};
+document.getElementById('rapply').onclick=function(){rFrom=document.getElementById('rfrom').value;rTo=document.getElementById('rto').value;
+  if(rFrom&&rTo&&rFrom>rTo){var x=rFrom;rFrom=rTo;rTo=x;}rPreset=(rFrom||rTo)?'custom':'all';syncUrl();load();};
+document.getElementById('seg').onclick=function(e){var b=e.target.closest('button');if(!b)return;company=b.getAttribute('data-c');rep='';syncUrl();load();if(document.getElementById('chat').classList.contains('open'))drawChat();};
 load();
 
 /* ---------- Ask Insights chat ---------- */

@@ -12,6 +12,79 @@ const CALLS = {
   bsc: require("../data/calls_bsc.json"),
   crayon: require("../data/calls_crayon.json"),
 };
+// One compact row per call (every call type) for date-range filtering. Written by build_analytics.py.
+// {full:false} = placeholder made from the chat digest (latest 2,000 sales calls) until the server writes the real file.
+const FACTS = {
+  bsc: require("../data/facts_bsc.json"),
+  crayon: require("../data/facts_crayon.json"),
+};
+
+// ---- same maths as aggregate() / call_mix() in build_analytics.py, so any date range can be recalculated
+const TOP_N = 12;
+const rnd = (x) => { const f = Math.floor(x); return Math.abs(x - f - 0.5) < 1e-9 ? (f % 2 ? f + 1 : f) : Math.round(x); };   // Python round()
+const CALL_TYPES = ["sales", "no_response", "spam", "wrong_number", "internal", "personal", "unclassified"];
+const JUNK = ["no_response", "spam", "wrong_number"];
+function counter() { const m = new Map(); m.add = (k, n = 1) => m.set(k, (m.get(k) || 0) + n); return m; }
+function most(m, n) { return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n || m.size); }
+function weekOf(iso) { const d = new Date(iso + "T00:00:00Z"); const wd = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - wd); return d.toISOString().slice(0, 10); }
+function callMix(rows) {
+  const c = counter(); for (const r of rows) c.add(r.t || "sales");
+  const total = rows.length, junk = JUNK.reduce((a, k) => a + (c.get(k) || 0), 0), types = {};
+  for (const k of CALL_TYPES) if (c.get(k)) types[k] = c.get(k);
+  return { total_recorded: total, types, junk, junk_pct: total ? rnd(100 * junk / total) : 0 };
+}
+function aggregate(all) {
+  const recs = all.filter((r) => !r.t), v2 = recs.filter((r) => r.v >= 2), total = recs.length;
+  const sent = counter(), intent = counter(), outc = counter(), urg = counter();
+  const prod = counter(), obj = counter(), comp = counter(), seg = counter(), reg = counter();
+  const segWin = counter(), objWin = counter(), byweek = new Map();
+  let pb = 0;
+  for (const r of recs) {
+    const won = r.out === "order" || r.out === "interested" ? 1 : 0;
+    sent.add(r.sen || "neutral"); intent.add(r.int || "other"); outc.add(r.out || "unclear"); urg.add(r.urg || "unknown");
+    for (const p of r.p || []) prod.add(p);
+    for (const o of r.ob || []) { obj.add(o); objWin.add(o, won); }
+    for (const c of r.c || []) comp.add(c);
+    const st = r.seg || "unknown"; seg.add(st); segWin.add(st, won);
+    if (r.reg) reg.add(r.reg);
+    if (r.pb) pb++;
+    if (r.d) {
+      const wk = weekOf(r.d); if (!byweek.has(wk)) byweek.set(wk, counter());
+      const w = byweek.get(wk); w.add(r.sen || "neutral"); w.add("total");
+      if (r.out === "order") w.add("orders"); if (won) w.add("won");
+    }
+  }
+  const sat = counter(), prc = counter(), beh = counter(), need = counter(), miss = counter(), satN = counter(), satW = counter();
+  for (const r of v2) {
+    const won = r.out === "order" || r.out === "interested" ? 1 : 0;
+    sat.add(r.sat || "unknown"); prc.add(r.pr || "not_discussed");
+    for (const b of r.beh || []) beh.add(b); for (const n of r.need || []) need.add(n); for (const m of r.miss || []) miss.add(m);
+    satN.add(r.sat || "unknown"); satW.add(r.sat || "unknown", won);
+  }
+  const top = (m) => most(m, TOP_N).map(([name, count]) => ({ name, count }));
+  const all_ = (m) => most(m).map(([name, count]) => ({ name, count }));
+  const pick = (m, keys) => { const o = {}; for (const k of keys) if (m.get(k)) o[k] = m.get(k); return o; };
+  const rate = (tot, win) => most(tot).filter(([, n]) => n >= 5).map(([name, n]) => ({ name, calls: n, win_pct: rnd(100 * (win.get(name) || 0) / n) }));
+  return {
+    schema: 2, total_calls: total, v2_calls: v2.length,
+    sentiment: { positive: sent.get("positive") || 0, neutral: sent.get("neutral") || 0, negative: sent.get("negative") || 0 },
+    sentiment_by_week: [...byweek.keys()].sort().map((wk) => { const c = byweek.get(wk);
+      return { week: wk, positive: c.get("positive") || 0, neutral: c.get("neutral") || 0, negative: c.get("negative") || 0,
+               total: c.get("total") || 0, orders: c.get("orders") || 0, won: c.get("won") || 0 }; }),
+    intent: pick(intent, ["price_enquiry", "product_info", "order", "delivery_status", "complaint", "follow_up", "other"]),
+    outcomes: pick(outc, ["interested", "callback", "order", "not_interested", "unclear"]),
+    urgency: pick(urg, ["high", "medium", "low", "unknown"]),
+    top_products: top(prod), top_objections: top(obj), competitors: top(comp), segments: all_(seg), regions: top(reg),
+    price_blocker_pct: total ? rnd(100 * pb / total) : 0,
+    order_pct: total ? rnd(100 * (outc.get("order") || 0) / total) : 0,
+    call_satisfaction: pick(sat, ["satisfied", "neutral", "dissatisfied", "unknown"]),
+    price_reaction: pick(prc, ["accepted", "negotiating", "too_high", "not_discussed"]),
+    behaviour: all_(beh), needs: all_(need), rep_missed: all_(miss),
+    win_by_segment: rate(seg, segWin), win_by_objection: rate(obj, objWin),
+    win_by_satisfaction: most(satN).filter(([, n]) => n >= 5).map(([name, n]) => ({ name, calls: n, win_pct: rnd(100 * (satW.get(name) || 0) / n) })),
+  };
+}
+const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
 
 const INTENT = [                                   // intent is not in the per-call digest; match on the summary
   ["complaint", /complain|damage|defect|wrong (size|material)|short(age)? supply|rust/i],
@@ -22,8 +95,9 @@ const INTENT = [                                   // intent is not in the per-c
 ];
 const good = (s) => s && s.length >= 40 && s.length <= 220;
 
-function build(company, rep) {
-  const a = DATA[company], calls = CALLS[company] || [];
+function build(company, rep, agg, from, to) {
+  const a = agg || DATA[company];
+  const calls = (CALLS[company] || []).filter((c) => (!from || c.d >= from) && (!to || c.d <= to));
   const cand = {};                                // up to 6 candidates per field, well-sized summaries first
   const put = (k, c) => { const l = cand[k] || (cand[k] = []); if (l.length < 6 && !l.includes(c.s)) l.push(c.s); };
   const comps = (a.competitors || []).map((x) => x.name);
@@ -88,17 +162,52 @@ function commodityLoyalty(a, company) {
   ];
 }
 
+function factsInfo(company) {
+  const f = FACTS[company] || {}, rows = f.rows || [];
+  return { full: !!f.full, first: rows.length ? rows[0].d : "", last: rows.length ? rows[rows.length - 1].d : "" };
+}
+
 const CACHE = {};
 function payload(company) {
   if (CACHE[company]) return CACHE[company];
-  const a = DATA[company];
+  const a = DATA[company], fi = factsInfo(company);
   const out = Object.assign({}, a, { examples: build(company, "") });
+  if (!out.call_mix && fi.full) out.call_mix = callMix(FACTS[company].rows);
   if (a.recommendations) out.recommendations = Object.assign({}, a.recommendations, { loyalty: commodityLoyalty(a, company) });
   if (a.reps) {
     out.reps = {};
     for (const r of Object.keys(a.reps)) out.reps[r] = Object.assign({}, a.reps[r], { examples: build(company, r) });
+    out.rep_list = a.rep_list || Object.keys(a.reps);
   }
+  out.range = { from: "", to: "", data_from: fi.first, data_to: fi.last, partial: !fi.full };
   return (CACHE[company] = out);
+}
+
+// Same dashboard for a date range, recalculated from the per-call facts. The action plan stays the full-history one.
+function rangePayload(company, from, to) {
+  const a = DATA[company], fi = factsInfo(company);
+  const rows = ((FACTS[company] || {}).rows || []).filter((r) => r.d && (!from || r.d >= from) && (!to || r.d <= to));
+  const agg = aggregate(rows);
+  const out = Object.assign(agg, {
+    company, generated_at: a.generated_at, new_this_run: a.new_this_run,
+    recommendations: a.recommendations ? Object.assign({}, a.recommendations, { loyalty: commodityLoyalty(agg, company) }) : null,
+    recommendations_at: a.recommendations_at, plan_full_history: true,
+    examples: build(company, "", agg, from, to),
+  });
+  if (fi.full) out.call_mix = callMix(rows);
+  if (a.reps) {
+    out.reps = {}; out.rep_counts = {}; out.rep_list = a.rep_list || Object.keys(a.reps);
+    for (const r of Object.keys(a.reps)) {
+      const rr = rows.filter((x) => x.r === r), ra = aggregate(rr);
+      Object.assign(ra, { generated_at: a.generated_at, recommendations: a.reps[r].recommendations,
+        recommendations_at: a.reps[r].recommendations_at, plan_full_history: true, examples: build(company, r, ra, from, to) });
+      if (fi.full) ra.call_mix = callMix(rr);
+      out.reps[r] = ra; out.rep_counts[r] = ra.total_calls;
+    }
+    out.rep_counts.unsorted = agg.total_calls - Object.keys(a.reps).reduce((s, r) => s + out.rep_counts[r], 0);
+  }
+  out.range = { from, to, data_from: fi.first, data_to: fi.last, partial: !fi.full };
+  return out;
 }
 
 module.exports = async (req, res) => {
@@ -107,5 +216,8 @@ module.exports = async (req, res) => {
   if (!user) return;
   let company = String((req.query && req.query.company) || "crayon").toLowerCase();
   if (!DATA[company]) company = "crayon";
-  res.status(200).json(payload(company));
+  const q = req.query || {};
+  let from = isDay(q.from) ? q.from : "", to = isDay(q.to) ? q.to : "";
+  if (from && to && from > to) [from, to] = [to, from];
+  res.status(200).json(from || to ? rangePayload(company, from, to) : payload(company));
 };
